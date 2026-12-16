@@ -1,0 +1,27 @@
+// Mensagens de erro esperadas da API (contrato de erros).
+export const errors = {
+  validation: 'validation_error',
+  unauthorized: 'unauthorized',
+  paymentNotFound: 'payment_not_found',
+  idempotencyRequired: 'Idempotency-Key header is required',
+  idempotencyConflict: 'Idempotency-Key already used with a different payload',
+  alreadyPaid: 'payment with status approved cannot be paid',
+  refundNotAllowed: 'only approved payments can be refunded',
+  refundExceedsBalance: 'refund amount exceeds available balance',
+  firstChargeDeclined: 'first_charge_declined',
+  subscriptionCanceled: 'subscription with status canceled cannot be charged',
+  insufficientBalance: 'insufficient balance',
+  withdrawalsBlocked: 'withdrawals blocked: non-positive balance',
+  details: {
+    amount: 'amount must be a positive integer (cents)',
+    method: 'method must be one of: pix, credit_card, boleto',
+    document: 'customer.document must be a CPF (11 digits) or CNPJ (14 digits)',
+    installments: 'installments must be between 1 and 12',
+    cardToken: 'card_token is required for credit_card',
+    interval: 'plan.interval must be monthly, semiannual or annual',
+    planAmount: 'plan.amount must be a positive integer (cents)',
+    firstAmount: 'plan.first_amount must be a positive integer (cents)',
+    commission: 'commission_pct must be between 0 and 100',
+    splitSum: 'split percentages must sum to 100',
+  },
+};

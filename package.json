@@ -1,0 +1,23 @@
+{
+  "name": "fintech-qa-playwright",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automação de testes de API e E2E para fluxos de pagamento com Playwright e TypeScript",
+  "scripts": {
+    "api:start": "node mock-api/server.js",
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=e2e --project=checkout",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
+    "typescript": "^7.0.2"
+  }
+}

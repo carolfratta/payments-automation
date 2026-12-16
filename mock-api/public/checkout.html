@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout | QA Store</title>
+  <style>
+    :root { --primary: #5b3df5; --primary-dark: #4527d8; --success: #1b8a5a; --danger: #c62828; --border: #e2e4ea; --muted: #6b7280; --bg: #f5f6fa; }
+    * { box-sizing: border-box; }
+    input, select, button { font-family: inherit; }
+    .error:empty { min-height: 0; }
+    body { font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); margin: 0; color: #1f2937; }
+    body > header { background: #fff; border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-weight: 700; font-size: 20px; color: var(--primary); }
+    .secure { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+    .container { max-width: 1040px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 340px; gap: 24px; align-items: start; }
+    @media (max-width: 860px) { .container { grid-template-columns: 1fr; } aside { order: -1; } }
+    .card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+
+    .stepper { display: flex; list-style: none; padding: 0 0 20px; margin: 0 0 24px; border-bottom: 1px solid var(--border); }
+    .stepper li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #9ca3af; position: relative; }
+    .stepper li + li::before { content: ""; position: absolute; top: 14px; right: calc(50% + 18px); width: calc(100% - 36px); height: 2px; background: var(--border); }
+    .stepper .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; border: 2px solid #d1d5db; background: #fff; color: #9ca3af; }
+    .stepper li[data-state="current"] { color: #111827; font-weight: 600; }
+    .stepper li[data-state="current"] .dot { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .stepper li[data-state="done"] { color: var(--success); }
+    .stepper li[data-state="done"] .dot { background: var(--success); border-color: var(--success); color: transparent; position: relative; }
+    .stepper li[data-state="done"] .dot::after { content: ""; position: absolute; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); top: 5px; left: 9px; }
+    .stepper li[data-state="done"]::before, .stepper li[data-state="current"]::before { background: var(--success); }
+
+    h2 { font-size: 18px; margin: 0 0 16px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .row-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+    label { display: block; margin-top: 12px; font-size: 14px; font-weight: 500; }
+    input, select { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+    input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(91, 61, 245, .15); }
+    input[readonly] { background: #f3f4f6; }
+    ::placeholder { color: #8a8f99; opacity: 1; }
+    .field { margin-top: 12px; } .field input { margin-top: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .error { color: var(--danger); font-size: 12px; min-height: 14px; margin-top: 2px; }
+    .hint { color: var(--muted); font-size: 12px; }
+
+    .options { display: grid; gap: 10px; margin-top: 8px; }
+    .option { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 12px; cursor: pointer; margin: 0; font-weight: 400; }
+    .option input[type="radio"] { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; margin: 0; padding: 0; border: 2px solid #c4c7cf; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; cursor: pointer; background: #fff; }
+    .option input[type="radio"]:checked { border-color: var(--primary); background: radial-gradient(circle, var(--primary) 0 4px, #fff 4.5px); }
+    .option input[type="radio"]:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .option:hover { border-color: #c9c2fb; }
+    .option:has(input:checked) { border-color: var(--primary); background: #faf9ff; box-shadow: 0 0 0 1px var(--primary); }
+    .option .price { margin-left: auto; font-weight: 600; }
+    .preview { margin-top: 12px; padding: 12px 14px; background: #f7f6ff; border: 1px solid #e6e1ff; border-radius: 8px; font-size: 13px; color: #4b5563; line-height: 1.5; }
+
+    .actions { display: flex; gap: 12px; margin-top: 24px; }
+    .actions button { flex: 1; min-height: 48px; margin: 0; }
+    button { padding: 12px 20px; border-radius: 8px; border: 0; font-size: 15px; cursor: pointer; }
+    .btn-primary { background: var(--primary); color: #fff; margin-left: auto; } .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:disabled { opacity: .6; cursor: wait; }
+    #submit { background: var(--success); } #submit:hover { background: #157049; }
+    .btn-primary, .btn-secondary { text-transform: uppercase; letter-spacing: .04em; font-weight: 600; font-size: 14px; }
+    .btn-secondary { background: #fff; border: 1px solid var(--border); color: #374151; }
+    .btn-link { background: none; color: var(--primary); padding: 0; font-size: 13px; }
+
+    .review-block { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+    .review-head { display: flex; justify-content: space-between; align-items: center; } .review-block h3 { margin: 0; font-size: 15px; }
+    .review-block p { margin: 6px 0 0; font-size: 14px; color: #374151; }
+
+    aside .product { display: flex; gap: 12px; align-items: center; }
+    .thumb { width: 64px; height: 64px; border-radius: 10px; background: #f3f4f6; display: grid; place-items: center; color: #374151; flex-shrink: 0; }
+    .summary-line { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; }
+    .summary-total { margin-top: 14px; padding: 14px 16px; background: #eef8f2; border-radius: 8px; font-size: 16px; font-weight: 700; align-items: center; }
+    .summary-total span:last-child { color: var(--success); font-size: 20px; }
+
+    #result { display: none; } #result.success, #result.failure { display: block; }
+    #result.failure { background: #ffebee; border: 1px solid #ffcdd2; border-radius: 8px; padding: 12px; margin-top: 16px; }
+    .code { display: block; word-break: break-all; background: #fff; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; color: #374151; }
+    button.copy { margin-top: 10px; width: 100%; background: #fff; color: var(--primary); border: 1px solid var(--primary); padding: 10px; font-size: 14px; font-weight: 600; }
+    .result-header { text-align: center; padding: 8px 0 20px; }
+    .result-header h2 { margin: 12px 0 6px; font-size: 22px; }
+    .result-icon { width: 56px; height: 56px; border-radius: 50%; display: inline-grid; place-items: center; }
+    .result-icon.success { background: #e7f6ee; color: var(--success); }
+    .result-icon.pending { background: #f1effe; color: var(--primary); }
+    .muted { color: var(--muted); font-size: 14px; margin: 0; }
+    .details { margin: 20px 0 0; border: 1px solid var(--border); border-radius: 10px; }
+    .details div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 12px 16px; font-size: 14px; }
+    .details div + div { border-top: 1px solid var(--border); }
+    .details dt { color: var(--muted); } .details dd { margin: 0; color: #111827; font-weight: 500; }
+    .pay-box { background: #fafafa; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .pay-amount { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+    .pay-amount strong { font-size: 18px; }
+    #result h3 { font-size: 14px; margin: 20px 0 8px; }
+    .steps { margin: 0; padding-left: 20px; font-size: 14px; color: #374151; line-height: 1.8; }
+    .note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+    .note.warning { color: #b45309; }
+    .card-input { position: relative; display: block; }
+    .brand { position: absolute; right: 10px; top: 50%; transform: translateY(-40%); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; color: #fff; background: #374151; }
+    .brand[data-brand="visa"] { background: #1a1f71; } .brand[data-brand="mastercard"] { background: #eb001b; }
+    .brand[data-brand="elo"] { background: #000; } .brand[data-brand="hipercard"] { background: #b3131b; }
+    [hidden] { display: none !important; }
+      .trust { list-style: none; padding: 16px 0 0; margin: 16px 0 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    .trust li { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #6b7280; }
+    .trust svg { color: #9ca3af; flex-shrink: 0; }
+    .qty { display: inline-flex; align-items: center; margin-top: 8px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .qty button { width: 30px; height: 28px; border: 0; background: #fff; font-size: 16px; color: #374151; cursor: pointer; padding: 0; }
+    .qty button:hover:not(:disabled) { background: #f3f4f6; }
+    .qty button:disabled { color: #d1d5db; cursor: not-allowed; }
+    .qty span { min-width: 28px; text-align: center; font-size: 14px; font-weight: 600; }
+    [data-testid="qty-limit"] { display: block; margin-top: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">QA Store</span>
+  <span class="secure"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Ambiente Seguro</span>
+</header>
+
+<div class="container">
+  <main class="card">
+    <ol class="stepper" data-testid="stepper" aria-label="Etapas do checkout">
+      <li data-step="identification"><span class="dot">1</span><span class="label">Dados Pessoais</span></li>
+      <li data-step="address"><span class="dot">2</span><span class="label">Entrega</span></li>
+      <li data-step="payment"><span class="dot">3</span><span class="label">Pagamento</span></li>
+      <li data-step="review"><span class="dot">4</span><span class="label">Revisão</span></li>
+    </ol>
+
+    <form id="checkout" novalidate autocomplete="off">
+      <!-- 1. Dados Pessoais -->
+      <section data-testid="step-identification" data-step="identification">
+        <h2>Dados Pessoais</h2>
+        <div class="field"><label class="sr-only" for="name">Nome Completo</label>
+          <input id="name" data-testid="name" placeholder="Nome Completo" />
+          <div class="error" data-testid="name-error"></div></div>
+        <div class="field"><label class="sr-only" for="email">Seu E-mail</label>
+          <input id="email" data-testid="email" placeholder="Seu E-mail" type="text" />
+          <div class="error" data-testid="email-error"></div></div>
+        <div class="row">
+          <div class="field"><label class="sr-only" for="document">Seu CPF/CNPJ</label>
+          <input id="document" data-testid="document" placeholder="Seu CPF/CNPJ" inputmode="numeric" maxlength="18" />
+          <div class="error" data-testid="document-error"></div></div>
+          <div class="field"><label class="sr-only" for="phone">Seu Número com DDD</label>
+          <input id="phone" data-testid="phone" placeholder="Seu Número com DDD" inputmode="numeric" maxlength="15" />
+          <div class="error" data-testid="phone-error"></div></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-primary" data-testid="continue-identification">Continuar para entrega</button>
+        </div>
+      </section>
+
+      <!-- 2. Entrega -->
+      <section data-testid="step-address" data-step="address" hidden>
+        <h2>Endereço de Entrega</h2>
+        <div class="row">
+          <div class="field"><label class="sr-only" for="cep">CEP</label>
+          <input id="cep" data-testid="cep" placeholder="CEP" inputmode="numeric" maxlength="9" />
+          <div class="error" data-testid="cep-error"></div></div>
+          <div class="hint" style="align-self: center;" data-testid="cep-status"></div>
+        </div>
+        <div class="field"><label class="sr-only" for="street">Rua / Avenida</label>
+          <input id="street" data-testid="street" placeholder="Rua / Avenida" />
+          <div class="error" data-testid="street-error"></div></div>
+        <div class="row">
+          <div class="field"><label class="sr-only" for="number">Número</label>
+          <input id="number" data-testid="number" placeholder="Número" />
+          <div class="error" data-testid="number-error"></div></div>
+          <div class="field"><label class="sr-only" for="complement">Complemento (Opcional)</label>
+          <input id="complement" data-testid="complement" placeholder="Complemento (Opcional)" /></div>
+        </div>
+        <div class="field"><label class="sr-only" for="district">Bairro</label>
+          <input id="district" data-testid="district" placeholder="Bairro" />
+          <div class="error" data-testid="district-error"></div></div>
+        <div class="row-3">
+          <div class="field"><label class="sr-only" for="city">Cidade</label>
+          <input id="city" data-testid="city" placeholder="Cidade" />
+          <div class="error" data-testid="city-error"></div></div>
+          <div class="field"><label class="sr-only" for="state">UF</label>
+          <input id="state" data-testid="state" placeholder="UF" maxlength="2" />
+          <div class="error" data-testid="state-error"></div></div>
+        </div>
+
+        <h2 style="margin-top: 24px;">Forma de Entrega</h2>
+        <div class="options" role="radiogroup" aria-label="Forma de entrega">
+          <label class="option"><input type="radio" name="shipping" value="standard" data-testid="shipping-standard" />
+            <span><strong>Econômica</strong><br><span class="hint">5 a 8 dias úteis</span></span><span class="price">R$ 19,90</span></label>
+          <label class="option"><input type="radio" name="shipping" value="express" data-testid="shipping-express" />
+            <span><strong>Expressa</strong><br><span class="hint">1 a 3 dias úteis</span></span><span class="price">R$ 34,90</span></label>
+        </div>
+        <div class="error" data-testid="shipping-error"></div>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary" data-testid="back-address">Voltar</button>
+          <button type="button" class="btn-primary" data-testid="continue-address">Continuar para pagamento</button>
+        </div>
+      </section>
+
+      <!-- 3. Pagamento -->
+      <section data-testid="step-payment" data-step="payment" hidden>
+        <h2>Forma de Pagamento</h2>
+        <div class="options" role="radiogroup" aria-label="Forma de pagamento">
+          <label class="option"><input type="radio" name="method" value="pix" data-testid="method-pix" /> <strong>Pix</strong><span class="price hint">Aprovação imediata</span></label>
+          <label class="option"><input type="radio" name="method" value="credit_card" data-testid="method-card" /> <strong>Cartão de crédito</strong><span class="price hint">Até 12x sem juros</span></label>
+          <label class="option"><input type="radio" name="method" value="boleto" data-testid="method-boleto" /> <strong>Boleto bancário</strong><span class="price hint">Vence em 3 dias</span></label>
+        </div>
+        <div class="error" data-testid="method-error"></div>
+
+        <div class="preview" data-testid="preview-pix" hidden>
+          <strong>Aprovação imediata.</strong> Ao finalizar a compra, será gerado um código Pix válido por <strong>60 minutos</strong>.
+          Pague dentro do prazo para garantir seu pedido e agilizar o envio.
+        </div>
+        <div class="preview" data-testid="preview-card" hidden>
+          <strong>Pagamento aprovado na hora</strong>, em até <strong>12x sem juros</strong>. Seu pedido é enviado para separação assim que a compra for aprovada.
+        </div>
+        <div class="preview" data-testid="preview-boleto" hidden>
+          O boleto vence em <strong>3 dias</strong> e a compensação leva até <strong>2 dias úteis</strong> após o pagamento.
+          O prazo de entrega começa a contar após a confirmação. Quer agilizar? Pague com Pix.
+        </div>
+
+        <div id="card-fields" data-testid="card-fields" hidden>
+          <div class="field"><label class="sr-only" for="card-number">Número do Cartão</label>
+          <span class="card-input"><input id="card-number" data-testid="card-number" inputmode="numeric" maxlength="19" placeholder="Número do Cartão" />
+          <span class="brand" data-testid="card-brand" hidden></span></span>
+          <div class="hint">Aceitamos Visa, Mastercard, Elo e Hipercard</div>
+          <div class="error" data-testid="card-number-error"></div></div>
+          <div class="row">
+            <div class="field"><label class="sr-only" for="card-expiry">Validade (MM/AA)</label>
+          <input id="card-expiry" data-testid="card-expiry" placeholder="Validade (MM/AA)" inputmode="numeric" maxlength="5" />
+          <div class="error" data-testid="card-expiry-error"></div></div>
+            <div class="field"><label class="sr-only" for="card-cvv">CVV</label>
+          <input id="card-cvv" data-testid="card-cvv" placeholder="CVV" inputmode="numeric" maxlength="4" />
+          <div class="error" data-testid="card-cvv-error"></div></div>
+          </div>
+          <div class="field"><label class="sr-only" for="card-holder">Nome do Titular do Cartão</label>
+          <input id="card-holder" data-testid="card-holder" placeholder="Nome do Titular do Cartão" />
+          <div class="error" data-testid="card-holder-error"></div></div>
+          <label>Parcelas <select id="installments" data-testid="installments"></select></label>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary" data-testid="back-payment">Voltar</button>
+          <button type="button" class="btn-primary" data-testid="continue-payment">Revisar pedido</button>
+        </div>
+      </section>
+
+      <!-- 4. Revisão -->
+      <section data-testid="step-review" data-step="review" hidden>
+        <h2>Revise seu Pedido</h2>
+        <div class="review-block" data-testid="review-identification">
+          <div class="review-head"><h3>Dados Pessoais</h3><button type="button" class="btn-link" data-testid="edit-identification">Alterar</button></div>
+          <p data-testid="review-identification-text"></p>
+        </div>
+        <div class="review-block" data-testid="review-address">
+          <div class="review-head"><h3>Entrega</h3><button type="button" class="btn-link" data-testid="edit-address">Alterar</button></div>
+          <p data-testid="review-address-text"></p>
+        </div>
+        <div class="review-block" data-testid="review-payment">
+          <div class="review-head"><h3>Pagamento</h3><button type="button" class="btn-link" data-testid="edit-payment">Alterar</button></div>
+          <p data-testid="review-payment-text"></p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-secondary" data-testid="back-review">Voltar</button>
+          <button type="submit" id="submit" class="btn-primary" data-testid="submit">Finalizar compra</button>
+        </div>
+      </section>
+    </form>
+
+    <div id="result" data-testid="result" role="status"></div>
+  </main>
+
+  <aside class="card" data-testid="order-summary">
+    <h2>Resumo do Pedido</h2>
+    <div class="product">
+      <div class="thumb"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></div>
+      <div><strong data-testid="product-name">Fone de ouvido Bluetooth Pro</strong><br><span class="hint" data-testid="unit-price">R$ 197,00 cada</span>
+        <div class="qty" aria-label="Quantidade">
+          <button type="button" data-testid="qty-decrease" aria-label="Diminuir quantidade">−</button>
+          <span data-testid="quantity" aria-live="polite">1</span>
+          <button type="button" data-testid="qty-increase" aria-label="Aumentar quantidade">+</button>
+        </div>
+        <span class="hint" data-testid="qty-limit" hidden>Limite de 5 unidades por pedido</span></div>
+    </div>
+    <div class="summary-line"><span>Subtotal</span><span data-testid="summary-subtotal">R$ 197,00</span></div>
+    <div class="summary-line"><span>Frete</span><span data-testid="summary-shipping">A calcular</span></div>
+    <div class="summary-line summary-total"><span>Total</span><span data-testid="summary-total">R$ 197,00</span></div>
+    <ul class="trust">
+      <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Pagamento Seguro</span></li>
+      <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg><span>Entrega em todo Brasil</span></li>
+      <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg><span>7 Dias de Garantia</span></li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+  const PRODUCT_PRICE = 19700;
+  const MAX_QUANTITY = 5;
+  let quantity = 1;
+  const subtotal = () => PRODUCT_PRICE * quantity;
+  const SHIPPING = {
+    standard: { label: 'Econômica', price: 1990, days: '5 a 8 dias úteis' },
+    express: { label: 'Expressa', price: 3490, days: '1 a 3 dias úteis' },
+  };
+  const STEPS = ['identification', 'address', 'payment', 'review'];
+  const REQUIRED = 'Campo obrigatório';
+  const $ = (id) => document.getElementById(id);
+  const byTestId = (id) => document.querySelector(`[data-testid="${id}"]`);
+  const form = $('checkout');
+  const brl = (cents) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  let idempotencyKey = crypto.randomUUID();
+  let submitting = false;
+  let currentStep = 'identification';
+
+  // ---------- Navegação entre etapas ----------
+  function goTo(step) {
+    currentStep = step;
+    for (const s of STEPS) byTestId(`step-${s}`).hidden = s !== step;
+    const index = STEPS.indexOf(step);
+    document.querySelectorAll('.stepper li').forEach((li, i) => {
+      li.dataset.state = i < index ? 'done' : i === index ? 'current' : 'todo';
+      li.toggleAttribute('aria-current', i === index);
+    });
+    if (step === 'review') renderReview();
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- Máscaras ----------
+  const digits = (v) => v.replace(/\D/g, '');
+  const masks = {
+    document: (v) => {
+      const d = digits(v).slice(0, 14);
+      if (d.length <= 11) return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+      const [, a, b, c, e, f] = d.match(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})$/);
+      return `${a}.${b}.${c}/${e}${f ? '-' + f : ''}`;
+    },
+    'card-expiry': (v) => digits(v).slice(0, 4).replace(/^(\d{2})(\d)/, '$1/$2'),
+    phone: (v) => digits(v).slice(0, 11).replace(/^(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d{1,4})$/, '$1-$2'),
+    cep: (v) => digits(v).slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2'),
+    'card-number': (v) => digits(v).slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '),
+  };
+
+  // ---------- Bandeira do cartão (detectada pelos primeiros dígitos) ----------
+  const BRANDS = [
+    // Elo e Hipercard vêm antes de Visa/Mastercard porque alguns prefixos se sobrepõem
+    { id: 'elo', label: 'Elo', pattern: /^(4011|4312|4389|4514|4576|5041|5066|5067|509|6277|6362|6363|650|6516|6550)/ },
+    { id: 'hipercard', label: 'Hipercard', pattern: /^(606282|3841)/ },
+    { id: 'visa', label: 'Visa', pattern: /^4/ },
+    { id: 'mastercard', label: 'Mastercard', pattern: /^(5[1-5]|2(2[2-9]|[3-6]\d|7[01]|720))/ },
+  ];
+  const detectBrand = (number) => BRANDS.find((b) => b.pattern.test(digits(number)));
+
+  function renderBrand() {
+    const brand = detectBrand($('card-number').value);
+    const badge = byTestId('card-brand');
+    badge.hidden = !brand;
+    badge.textContent = brand ? brand.label : '';
+    badge.dataset.brand = brand ? brand.id : '';
+  }
+  for (const [id, mask] of Object.entries(masks)) $(id).addEventListener('input', (e) => { e.target.value = mask(e.target.value); });
+  $('card-number').addEventListener('input', renderBrand);
+
+  // ---------- Resumo e parcelas (calculadas sobre o total com frete) ----------
+  const selectedShipping = () => form.querySelector('input[name="shipping"]:checked')?.value;
+  const total = () => subtotal() + (selectedShipping() ? SHIPPING[selectedShipping()].price : 0);
+
+  function renderInstallments() {
+    const select = $('installments');
+    const selected = select.value || '1';
+    select.innerHTML = '';
+    for (let n = 1; n <= 12; n++) select.add(new Option(`${n}x de ${brl(Math.round(total() / n))} sem juros`, String(n)));
+    select.value = selected;
+  }
+
+  let orderPlaced = false;
+  byTestId('qty-decrease').addEventListener('click', () => { if (quantity > 1) { quantity--; renderSummary(); } });
+  byTestId('qty-increase').addEventListener('click', () => { if (quantity < MAX_QUANTITY) { quantity++; renderSummary(); } });
+
+  function renderSummary() {
+    byTestId('quantity').textContent = quantity;
+    byTestId('summary-subtotal').textContent = brl(subtotal());
+    byTestId('qty-decrease').disabled = orderPlaced || quantity <= 1;
+    byTestId('qty-increase').disabled = orderPlaced || quantity >= MAX_QUANTITY;
+    byTestId('qty-limit').hidden = quantity < MAX_QUANTITY;
+    byTestId('summary-shipping').textContent = selectedShipping() ? brl(SHIPPING[selectedShipping()].price) : 'A calcular';
+    byTestId('summary-total').textContent = brl(total());
+    renderInstallments();
+  }
+
+  // ---------- Prévia da forma de pagamento ----------
+  const PREVIEWS = { pix: 'preview-pix', credit_card: 'preview-card', boleto: 'preview-boleto' };
+  function updateMethod(method) {
+    $('card-fields').hidden = method !== 'credit_card';
+    for (const [m, testId] of Object.entries(PREVIEWS)) byTestId(testId).hidden = m !== method;
+  }
+
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'method') updateMethod(e.target.value);
+    if (e.target.name === 'shipping') renderSummary();
+  });
+
+  // Após um erro (ex.: cartão recusado), qualquer alteração remove a mensagem antiga.
+  form.addEventListener('input', () => {
+    if ($('result').className === 'failure') $('result').className = '';
+  });
+
+  // ---------- Busca de CEP (ViaCEP: API pública de CEP) ----------
+  const VIACEP_URL = 'https://viacep.com.br/ws';
+  const ADDRESS_FIELDS = ['street', 'district', 'city', 'state'];
+  const VIACEP_FIELDS = { street: 'logradouro', district: 'bairro', city: 'localidade', state: 'uf' };
+
+  function manualAddress(message) {
+    byTestId('cep-status').textContent = '';
+    byTestId('cep-error').textContent = message;
+    for (const f of ADDRESS_FIELDS) { $(f).readOnly = false; $(f).value = ''; }
+  }
+
+  async function lookupCep() {
+    const cep = digits($('cep').value);
+    byTestId('cep-error').textContent = '';
+    byTestId('cep-status').textContent = '';
+    if (cep.length !== 8) return;
+    byTestId('cep-status').textContent = 'Buscando endereço...';
+    let data;
+    try {
+      const res = await fetch(`${VIACEP_URL}/${cep}/json/`, { signal: AbortSignal.timeout(5000) });
+      data = res.ok ? await res.json() : { erro: true };
+    } catch {
+      if (digits($('cep').value) !== cep) return;
+      return manualAddress('Não foi possível buscar o CEP agora. Preencha o endereço manualmente.');
+    }
+    if (digits($('cep').value) !== cep) return; // CEP alterado durante a busca
+    if (data.erro) return manualAddress('CEP não encontrado. Preencha o endereço manualmente.');
+    for (const f of ADDRESS_FIELDS) {
+      $(f).value = data[VIACEP_FIELDS[f]] || '';
+      // Campos que vieram preenchidos ficam bloqueados; os vazios (ex.: CEP geral de cidade pequena) podem ser editados
+      $(f).readOnly = !!$(f).value;
+      byTestId(`${f}-error`).textContent = '';
+    }
+    byTestId('cep-status').textContent = '✓ Endereço encontrado';
+  }
+  $('cep').addEventListener('input', lookupCep);
+
+  // ---------- Validações ----------
+  function luhn(number) {
+    let sum = 0;
+    [...number].reverse().forEach((d, i) => { let n = Number(d); if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; });
+    return sum % 10 === 0;
+  }
+
+  function expiryError(value) {
+    const m = /^(\d{2})\/(\d{2})$/.exec(value);
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return 'Validade inválida';
+    const expiry = new Date(2000 + Number(m[2]), Number(m[1]), 0, 23, 59, 59);
+    if (expiry < new Date()) return 'Cartão vencido';
+    // Cartões são emitidos com validade de 3 a 10 anos; acima de 15 anos é erro de digitação
+    const limit = new Date(); limit.setFullYear(limit.getFullYear() + 15);
+    return expiry > limit ? 'Validade inválida' : '';
+  }
+
+  const rules = {
+    name: (v) => !v ? REQUIRED : (!/^[A-Za-zÀ-ÿ' ]+$/.test(v) || v.split(/\s+/).length < 2) ? 'Informe nome e sobrenome, sem números ou símbolos' : '',
+    email: (v) => !v ? REQUIRED : !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v) ? 'E-mail inválido' : '',
+    document: (v) => !v ? REQUIRED : ![11, 14].includes(digits(v).length) ? 'CPF/CNPJ inválido' : '',
+    phone: (v) => !v ? REQUIRED : digits(v).length !== 11 ? 'Celular inválido' : '',
+    cep: (v) => !v ? REQUIRED : digits(v).length !== 8 ? 'CEP inválido' : '',
+    street: (v) => !v ? REQUIRED : '',
+    number: (v) => !v ? REQUIRED : !/^(\d+[A-Za-z]?|S\/N)$/i.test(v) ? 'Número inválido' : '',
+    district: (v) => !v ? REQUIRED : '',
+    city: (v) => !v ? REQUIRED : '',
+    state: (v) => !v ? REQUIRED : !/^[A-Za-z]{2}$/.test(v) ? 'UF inválida' : '',
+    'card-number': (v) => {
+      const n = digits(v);
+      if (!n) return REQUIRED;
+      if (n.length !== 16 || !luhn(n)) return 'Número do cartão inválido';
+      return detectBrand(n) ? '' : 'Bandeira não aceita';
+    },
+    'card-holder': (v) => !v ? REQUIRED : !/^[A-Za-z ]+$/.test(v) ? 'Nome impresso inválido' : '',
+    'card-expiry': (v) => !v ? REQUIRED : expiryError(v),
+    'card-cvv': (v) => !v ? REQUIRED : !/^\d{3,4}$/.test(v) ? 'CVV inválido' : '',
+  };
+
+  function validateFields(fields) {
+    let valid = true;
+    for (const id of fields) {
+      const msg = rules[id]($(id).value.trim());
+      byTestId(`${id}-error`).textContent = msg;
+      if (msg) valid = false;
+    }
+    return valid;
+  }
+
+  // Validação ao sair do campo: o erro aparece assim que o campo preenchido perde o foco
+  // e some quando o valor é corrigido. Campos vazios só são cobrados ao avançar a etapa.
+  form.addEventListener('focusout', (e) => {
+    const id = e.target.id;
+    if (!rules[id] || !e.target.value.trim()) return;
+    byTestId(`${id}-error`).textContent = rules[id](e.target.value.trim());
+  });
+  form.addEventListener('input', (e) => {
+    const id = e.target.id;
+    const error = rules[id] && byTestId(`${id}-error`);
+    if (error && error.textContent && !rules[id](e.target.value.trim())) error.textContent = '';
+  });
+
+  function validateRadio(name, errorId, message) {
+    const checked = form.querySelector(`input[name="${name}"]:checked`);
+    byTestId(errorId).textContent = checked ? '' : message;
+    return !!checked;
+  }
+
+  const method = () => form.querySelector('input[name="method"]:checked')?.value;
+
+  byTestId('continue-identification').addEventListener('click', () => {
+    if (validateFields(['name', 'email', 'document', 'phone'])) goTo('address');
+  });
+  byTestId('continue-address').addEventListener('click', () => {
+    const fieldsOk = validateFields(['cep', 'street', 'number', 'district', 'city', 'state']);
+    const shippingOk = validateRadio('shipping', 'shipping-error', 'Selecione uma forma de entrega');
+    if (fieldsOk && shippingOk) goTo('payment');
+  });
+  byTestId('continue-payment').addEventListener('click', () => {
+    const methodOk = validateRadio('method', 'method-error', 'Selecione uma forma de pagamento');
+    const cardOk = method() !== 'credit_card' || validateFields(['card-number', 'card-holder', 'card-expiry', 'card-cvv']);
+    if (methodOk && cardOk) goTo('review');
+  });
+  byTestId('back-address').addEventListener('click', () => goTo('identification'));
+  byTestId('back-payment').addEventListener('click', () => goTo('address'));
+  byTestId('back-review').addEventListener('click', () => goTo('payment'));
+  byTestId('edit-identification').addEventListener('click', () => goTo('identification'));
+  byTestId('edit-address').addEventListener('click', () => goTo('address'));
+  byTestId('edit-payment').addEventListener('click', () => goTo('payment'));
+
+  // ---------- Revisão ----------
+  const METHOD_LABEL = { pix: 'Pix', credit_card: 'Cartão de crédito', boleto: 'Boleto bancário' };
+
+  function addressText() {
+    const complement = $('complement').value.trim() ? `, ${$('complement').value.trim()}` : '';
+    return `${$('street').value}, ${$('number').value.trim()}${complement} - ${$('district').value}, ${$('city').value}/${$('state').value.toUpperCase()} - CEP ${$('cep').value}`;
+  }
+
+  function paymentText() {
+    if (method() !== 'credit_card') return METHOD_LABEL[method()];
+    const last4 = digits($('card-number').value).slice(-4);
+    const n = Number($('installments').value);
+    return `Cartão de crédito ${detectBrand($('card-number').value).label} final ${last4} - ${n}x de ${brl(Math.round(total() / n))} sem juros`;
+  }
+
+  function renderReview() {
+    byTestId('review-identification-text').innerHTML = `${$('name').value.trim()}<br>${$('email').value.trim()}<br>${digits($('document').value).length === 14 ? 'CNPJ' : 'CPF'} ${$('document').value} · ${$('phone').value}`;
+    const shipping = SHIPPING[selectedShipping()];
+    byTestId('review-address-text').innerHTML = `${addressText()}<br>${shipping.label} (${shipping.days}): ${brl(shipping.price)}`;
+    byTestId('review-payment-text').textContent = paymentText();
+  }
+
+  // ---------- Finalização ----------
+  function show(type, html) {
+    const r = $('result');
+    r.className = type;
+    r.innerHTML = html;
+  }
+
+  function finishOrder(html) {
+    orderPlaced = true;
+    renderSummary();
+    form.hidden = true;
+    byTestId('stepper').hidden = true;
+    show('success', html);
+    window.scrollTo(0, 0);
+  }
+
+  function setSubmitting(value) {
+    submitting = value;
+    $('submit').disabled = value;
+    $('submit').textContent = value ? 'Processando...' : 'Finalizar compra';
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (submitting || currentStep !== 'review') return;
+    $('result').className = '';
+    setSubmitting(true);
+
+    const body = { amount: total(), method: method(), customer: { name: $('name').value.trim(), document: digits($('document').value) } };
+    if (method() === 'credit_card') {
+      body.card_token = `tok_${digits($('card-number').value).slice(-4)}`; // tokenização simulada: o número do cartão nunca é enviado
+      body.installments = Number($('installments').value);
+    }
+
+    const res = await fetch('/payments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer qa-token-123', 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(body),
+    });
+    const p = await res.json();
+    setSubmitting(false);
+    if (!res.ok || p.status === 'declined') {
+      idempotencyKey = crypto.randomUUID(); // nova tentativa = nova chave
+      return show('failure', !res.ok ? 'Não foi possível processar o pagamento.' : '<strong>Pagamento recusado.</strong> Saldo insuficiente. Altere a forma de pagamento e tente novamente.');
+    }
+    if (p.status === 'approved') return showApproved(p);
+    if (p.method === 'pix') return showPix(p);
+    if (p.method === 'boleto') return showBoleto(p);
+  });
+
+  // Ícones de linha (SVG) usados na página
+  const ICONS = {
+    check: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    pix: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 12l10 10 10-10z"/><path d="m8 12 4-4 4 4-4 4z"/></svg>',
+    doc: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>',
+  };
+
+  function copyButton(testId, value) {
+    return `<button type="button" class="copy" data-testid="${testId}" onclick="navigator.clipboard?.writeText('${value}'); this.textContent = 'Código copiado!'">Copiar código</button>`;
+  }
+
+  function resultHeader(icon, variant, titleTestId, title, subtitle) {
+    return `<div class="result-header">
+        <div class="result-icon ${variant}">${ICONS[icon]}</div>
+        <h2 data-testid="${titleTestId}">${title}</h2>
+        <p class="muted">${subtitle}</p>
+      </div>`;
+  }
+
+  function orderDetails(p, paymentRow) {
+    const shipping = SHIPPING[selectedShipping()];
+    return `<dl class="details">
+        <div><dt>Pedido</dt><dd data-testid="order-number">${p.id.slice(0, 8).toUpperCase()}</dd></div>
+        <div><dt>Produto</dt><dd data-testid="order-items">${quantity}x Fone de ouvido Bluetooth Pro</dd></div>
+        <div><dt>Pagamento</dt><dd>${paymentRow}</dd></div>
+        <div><dt>E-mail</dt><dd data-testid="order-email">${$('email').value.trim()}</dd></div>
+        <div><dt>Entrega</dt><dd data-testid="order-delivery">${shipping.label} · ${shipping.days}</dd></div>
+        <div><dt>Endereço</dt><dd data-testid="order-address">${addressText()}</dd></div>
+      </dl>`;
+  }
+
+  function showApproved(p) {
+    const name = $('name').value.trim().split(/\s+/)[0];
+    const installment = brl(Math.round(p.amount / p.installments));
+    finishOrder(`
+      ${resultHeader('check', 'success', 'thank-you', `Obrigado pela compra, ${name}!`, 'Pagamento aprovado. Seu pedido já está em separação e você receberá as atualizações por e-mail.')}
+      ${orderDetails(p, `<span data-testid="approved-amount">${brl(p.amount)}</span> · ${p.installments}x de ${installment} no cartão`)}`);
+  }
+
+  function showPix(p) {
+    const minutes = Math.round(p.pix.expires_in / 60);
+    finishOrder(`
+      ${resultHeader('pix', 'pending', 'pix-title', 'Pague com Pix para concluir sua compra', `<span data-testid="pix-expiration">Este código expira em ${minutes} minutos.</span>`)}
+      <div class="pay-box">
+        <div class="pay-amount"><span class="muted">Valor a pagar</span><strong data-testid="pix-amount">${brl(p.amount)}</strong></div>
+        <code class="code" data-testid="pix-code">${p.pix.qr_code}</code>
+        ${copyButton('pix-copy', p.pix.qr_code)}
+      </div>
+      <h3>Como pagar</h3>
+      <ol class="steps" data-testid="pix-instructions">
+        <li>Abra o aplicativo do seu banco e acesse a área Pix.</li>
+        <li>Escolha a opção <strong>Pix copia e cola</strong>.</li>
+        <li>Cole o código acima e confira os dados e o valor.</li>
+        <li>Confirme o pagamento.</li>
+      </ol>
+      <p class="note" data-testid="pix-confirmation">A confirmação é automática e leva poucos segundos. Seu pedido segue para separação logo em seguida.</p>
+      ${orderDetails(p, 'Pix · aguardando pagamento')}`);
+  }
+
+  function formatBarcode(b) {
+    return `${b.slice(0, 5)}.${b.slice(5, 10)} ${b.slice(10, 15)}.${b.slice(15, 21)} ${b.slice(21, 26)}.${b.slice(26, 32)} ${b.slice(32, 33)} ${b.slice(33)}`;
+  }
+
+  function showBoleto(p) {
+    const due = new Date();
+    due.setDate(due.getDate() + p.boleto.due_days);
+    finishOrder(`
+      ${resultHeader('doc', 'pending', 'boleto-title', 'Boleto gerado com sucesso', 'Pague até o vencimento para confirmar seu pedido.')}
+      <div class="pay-box">
+        <div class="pay-amount"><span class="muted">Valor</span><strong data-testid="boleto-amount">${brl(p.amount)}</strong></div>
+        <div class="pay-amount"><span class="muted">Vencimento</span><strong data-testid="boleto-due-date">${due.toLocaleDateString('pt-BR')}</strong></div>
+        <code class="code" data-testid="boleto-code" data-raw="${p.boleto.barcode}">${formatBarcode(p.boleto.barcode)}</code>
+        ${copyButton('boleto-copy', p.boleto.barcode)}
+      </div>
+      <h3>Como pagar</h3>
+      <ol class="steps" data-testid="boleto-instructions">
+        <li>Pague pelo aplicativo ou internet banking, em agências bancárias ou casas lotéricas.</li>
+        <li>No aplicativo do banco, escolha <strong>Pagar boleto</strong> e cole a linha digitável.</li>
+        <li>Confira o valor e o vencimento antes de confirmar.</li>
+      </ol>
+      <p class="note" data-testid="boleto-clearing">A compensação leva até 2 dias úteis após o pagamento. O prazo de entrega começa a contar após a confirmação.</p>
+      <p class="note warning" data-testid="boleto-warning">Não pague após o vencimento: o boleto será cancelado automaticamente.</p>
+      ${orderDetails(p, 'Boleto · aguardando pagamento')}`);
+  }
+
+  // Se a página voltar do cache do navegador (botão voltar), começa limpa.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    form.reset();
+    updateMethod(null);
+    renderBrand();
+    renderSummary();
+    goTo('identification');
+  });
+
+  // Garante que a página sempre começa limpa (o Firefox restaura campos e opções ao recarregar)
+  form.reset();
+  updateMethod(null);
+  renderSummary();
+  goTo('identification');
+</script>
+</body>
+</html>

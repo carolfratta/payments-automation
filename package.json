@@ -1,5 +1,5 @@
 {
-  "name": "fintech-qa-playwright",
+  "name": "payments-automation",
   "version": "1.0.0",
   "private": true,
   "description": "Automação de testes de API e E2E para fluxos de pagamento com Playwright e TypeScript",

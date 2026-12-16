@@ -1,6 +1,6 @@
 # 💳 Fintech QA: Playwright
 
-[![Playwright Tests](https://github.com/carolfratta/fintech-qa-playwright/actions/workflows/playwright.yml/badge.svg)](https://github.com/carolfratta/fintech-qa-playwright/actions/workflows/playwright.yml)
+[![Playwright Tests](https://github.com/carolfratta/payments-automation/actions/workflows/playwright.yml/badge.svg)](https://github.com/carolfratta/payments-automation/actions/workflows/playwright.yml)
 
 Projeto de automação de testes de **API** e **E2E** com **Playwright** e **TypeScript**, focado em fluxos críticos de uma plataforma de pagamentos: Pix, cartão de crédito, boleto, assinaturas recorrentes, comissionamento de afiliados, payables, saques, antifraude, idempotência, estornos e checkout.
 
